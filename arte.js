@@ -80,7 +80,7 @@ async function gerar(tipo,pid){
   const planta=(ps,cols=4)=>{const w=(W-2*M)/cols;ps.forEach((p,i)=>{const x=M+(i%cols)*w,y=P.y+Math.floor(i/cols)*(w*1.633+124);P.s+=`<svg x="${x}" y="${y}" width="${w}" height="${w*1.633}" viewBox="0 0 120 196" overflow="visible">${tanque(p,false)}</svg>`;const nl=quebra(curto(p),"600 25px Texto",w-14);nl.forEach((l,j)=>P.t(l,x+w/2,y+w*1.633+26+j*29,25,'ink','t6','middle'));P.t([p.x&&'+'+h(p.x),p.a&&'−'+h(p.a)].filter(Boolean).join('  ')||(p.f?'férias':'cheio'),x+w/2,y+w*1.633+58+(nl.length-1)*29,23,'mut','t4','middle')});P.y+=Math.ceil(ps.length/cols)*(w*1.633+124)};
   const por=k=>c.ps.filter(p=>p[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,10);
   if(tipo==='geral'){
-    P.capa(mes,onde,850);P.s+=`<svg x="150" y="250" width="780" height="600" viewBox="0 0 390 300">${maquina(c,false)}</svg>`;P.y+=20;
+    P.capa(mes,onde,850);P.s+=`<svg x="150" y="250" width="780" height="600" viewBox="0 0 390 300" overflow="visible">${maquina(c,false)}</svg>`;P.y+=20;
     num(M,c.ab,S.lim.ab,'absenteísmo',h(c.a)+' que baixaram o nível');num(W/2+20,c.he,S.lim.he,'hora extra',h(c.x)+' de pressão');P.y+=270;
     P.sec('O que o mês diz');P.ach(achados(c));
     P.sec('Tanques que pedem atenção');P.y+=36;const at=[...c.ps].filter(p=>p.x||p.a||p.g).sort((a,b)=>peso(b)-peso(a)).slice(0,8);if(at.length)planta(at);else P.par('Todos os tanques cheios, sem pressão extra.',28,'mut','t4');
@@ -90,7 +90,7 @@ async function gerar(tipo,pid){
     P.sec('Quem segura a pressão');const q=por('x');if(q.length)P.barras(q,'x','hot',p=>`${h(p.x)}  (${pc(p.he)})${p.he>S.lim.he?' ▲':''}`);else P.par('Nenhuma hora extra.',28,'mut','t4');
     P.sec('Leitura');P.ach(achados(c).filter(a=>a[0]==='x'));
   }else if(tipo==='ausencia'){
-    P.capa('Ausências',mes+'. '+onde,850);P.s+=`<svg x="${W/2-230}" y="250" width="460" height="600" viewBox="-5 0 230 300">${maquina(c,false).replace(/<path d="M170 226H290.*?opacity="\.7"\/>/,'').replace(/<circle cx="290"[\s\S]*$/,'')}</svg>`;P.y+=20;
+    P.capa('Ausências',mes+'. '+onde,850);P.s+=`<svg x="${W/2-230}" y="250" width="460" height="600" viewBox="-5 0 230 300" overflow="visible">${maquina(c,false).replace(/<path d="M170 226H290.*?opacity="\.7"\/>/,'').replace(/<circle cx="290"[\s\S]*$/,'')}</svg>`;P.y+=20;
     num(M,c.ab,S.lim.ab,'absenteísmo',h(c.a)+' ausentes');P.t(h(c.g),W/2+20,P.y+130,96,'ink','t8');P.t('sem informação',W/2+20,P.y+176,31,'ink','t6');P.t(c.g?`no pior caso, ${pc(c.abMax)}`:'tudo esclarecido',W/2+20,P.y+216,26,'mut');P.y+=270;
     P.sec('Onde o nível baixou');const q=por('a');if(q.length)P.barras(q,'a','liq',p=>`${h(p.a)}  (${pc(p.ab)})${p.ab>S.lim.ab?' ▲':''}`);else P.par('Nenhuma ausência.',28,'mut','t4');
     if(c.g){P.sec('Falta esclarecer');P.barras(por('g'),'g','nev',p=>h(p.g))}
