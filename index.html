@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="noite"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Análise HE/ABS</title>
+<meta name="description" content="A equipe como uma planta de tanques: hora extra é pressão, ausência é nível que baixa.">
+<meta name="theme-color" content="#041a20">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css"></head><body>
+<div id="app"></div>
+<nav aria-label="Telas"><button data-tab="mes"><svg viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="13" rx="5"/><path d="M5 12q3.500-2 7 0t7 0M12 3v3M8 19v2M16 19v2"/></svg>Planta</button><button data-tab="res"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13 20h7"/></svg>Completar</button><button data-tab="rel"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 16v-3M12 16V9M15 16v-5"/></svg>Relatórios</button><button data-tab="evo"><svg viewBox="0 0 24 24"><path d="M3 12h18M7 12V7M12 12V4M17 12V8M7 12v4M12 12v3M17 12v7"/></svg>Evolução</button><button data-tab="aju"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Ajustes</button></nav>
+<input type="file" id="arq" accept=".xlsx,.XLSX,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><input type="file" id="arqb" accept=".json,application/json" hidden>
+<dialog id="dimp" aria-label="Importar relatório"></dialog><dialog id="dpes" aria-label="Pessoa"></dialog><dialog id="dedi" aria-label="Editar lançamentos"></dialog><dialog id="drel" aria-label="Relatório em imagem"></dialog><dialog id="dtem" aria-label="Temas"></dialog><dialog id="dconf" aria-label="Confirmação"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="dados.js"></script><script src="arte.js"></script><script src="app.js"></script></body></html>
