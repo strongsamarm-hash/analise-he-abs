@@ -141,6 +141,9 @@ function calc(f,area=''){
   return {ps,...T,...taxas(T),abMax:T.n+T.a+T.g?100*(T.a+T.g)/(T.n+T.a+T.g):0,nEdit:ps.filter(p=>p.edit).length};
 }
 const acima=p=>p.he>S.lim.he||p.ab>S.lim.ab;
+// cor do tanque: verde até metade do limite, amarelo até o limite, vermelho acima
+const nivel=ab=>ab>S.lim.ab?3:ab>S.lim.ab/2?2:1, NIV=['','baixo','médio','alto'], corAb=ab=>`var(--n${nivel(ab)})`;
+const faixas=()=>[`até ${nf(S.lim.ab/2,2)}%`,`até ${nf(S.lim.ab,2)}%`,`acima de ${nf(S.lim.ab,2)}%`];
 const peso=p=>Math.max(p.he/S.lim.he,p.ab/S.lim.ab)+(p.g?.05:0);
 const nomeP=p=>S.anon?'Matrícula '+p.id:p.nome;
 const curto=p=>{if(S.anon)return p.id;const w=p.nome.split(' ').filter((x,i,v)=>v.length<3||i<v.length-1||!/^(filho|junior|júnior|neto|sobrinho|segundo)$/i.test(x));return w.length>1?`${w[0]} ${w[w.length-1]}`:w[0]};
