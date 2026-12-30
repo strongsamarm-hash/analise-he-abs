@@ -78,7 +78,7 @@ function folha(){ // pequeno montador: vai empilhando blocos de cima para baixo
     niv(){P.y+=46;let x=M;faixas().forEach((t,i)=>{const s=`${['','Baixo','Médio','Alto'][i+1]}: ${t}`;P.s+=`<rect x="${x}" y="${P.y-21}" width="26" height="26" rx="7" fill="var(--n${i+1})"/>`;P.t(s,x+36,P.y,24,'mut');med.font='400 24px Texto';x+=62+med.measureText(s).width})},
     barras(ps,k,cor,txt){const mx=Math.max(...ps.map(p=>p[k]),.1);for(const p of ps){P.y+=74;P.t(curto(p),M,P.y,30,'ink','t6');P.t(txt(p),W-M,P.y,27,'mut','t4','end');P.s+=`<rect x="${M}" y="${P.y+14}" width="${W-2*M}" height="26" rx="13" fill="var(--pan)"/><rect x="${M}" y="${P.y+14}" width="${Math.max(26,(W-2*M)*p[k]/mx)}" height="26" rx="13" fill="${cor==='ab'?corAb(p.ab):`var(--${cor})`}"/>`;P.y+=22}P.y+=34},
     pe(f,c){P.y+=70;P.s+=`<path d="M${M} ${P.y}H${W-M}" stroke="var(--line)" stroke-width="3"/>`;P.y+=8;
-      P.par(`Fonte: HRES102${f.emit?', emitido em '+f.emit.split('-').reverse().join('/'):''}. Limites: extra ${pc(S.lim.he)}, absenteísmo ${pc(S.lim.ab)}.${c.g?` ${h(c.g)} sem informação estão fora do absenteísmo.`:''}${c.nEdit?` ${c.nEdit===1?'1 pessoa teve':c.nEdit+' pessoas tiveram'} lançamento completado pelo gestor.`:''}${exemplo?' EQUIPE FICTÍCIA.':''}`,23,'mut','t4');P.y+=50}};
+      P.par(`Fonte: HRES102${f.emit?', emitido em '+f.emit.split('-').reverse().join('/'):''}. Limites: extra ${pc(S.lim.he)}, absenteísmo ${pc(S.lim.ab)}. Sem marcação conta como zero.${c.nEdit?` ${c.nEdit===1?'1 pessoa teve':c.nEdit+' pessoas tiveram'} lançamento editado pelo gestor.`:''}${exemplo?' EQUIPE FICTÍCIA.':''}`,23,'mut','t4');P.y+=50}};
   return P;
 }
 async function gerar(tipo,pid){
@@ -100,7 +100,7 @@ async function gerar(tipo,pid){
     P.sec('Leitura');P.ach(achados(c).filter(a=>a[0]==='x'));
   }else if(tipo==='ausencia'){
     P.capa('Ausências',mes+'. '+onde,850);P.s+=`<svg x="${W/2-230}" y="250" width="460" height="600" viewBox="-5 0 230 300" overflow="visible">${maquina(c,false).replace(/<path d="M170 226H290.*?opacity="\.7"\/>/,'').replace(/<circle cx="290"[\s\S]*$/,'')}</svg>`;P.y+=20;
-    num(M,c.ab,S.lim.ab,'absenteísmo',h(c.a)+' ausentes');P.t(h(c.g),W/2+20,P.y+130,96,'ink','t8');P.t('sem informação',W/2+20,P.y+176,31,'ink','t6');P.t(c.g?`no pior caso, ${pc(c.abMax)}`:'tudo esclarecido',W/2+20,P.y+216,26,'mut');P.y+=270;
+    num(M,c.ab,S.lim.ab,'absenteísmo',h(c.a)+' ausentes');P.t(String(c.ps.filter(p=>p.a>0).length),W/2+20,P.y+130,140,'ink','t8');P.t('pessoas com ausência',W/2+20,P.y+176,31,'ink','t6');P.t(`de ${c.ps.length} no total`,W/2+20,P.y+216,26,'mut');P.y+=270;
     P.sec('Onde o nível baixou');const q=por('a');if(q.length){P.niv();P.barras(q,'a','ab',p=>`${h(p.a)}  (${pc(p.ab)})${p.ab>S.lim.ab?' ▲':''}`)}else P.par('Nenhuma ausência.',28,'mut','t4');
     if(c.g){P.sec('Falta esclarecer');P.barras(por('g'),'g','nev',p=>h(p.g))}
     P.sec('Leitura');P.ach(achados(c).filter(a=>a[0]!=='x'));

@@ -73,3 +73,4 @@ table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:ta
 .ceu:has(.tela) .hor{height:64px}.ceu:has(.tela) .astro{display:none}@media(max-width:400px){nav button{font-size:12px}}
 .niv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin:12px 0 6px;align-items:center}.niv span{display:flex;align-items:center;gap:6px;white-space:nowrap}.niv i{width:16px;height:16px;border-radius:5px}
 .niv+.planta{margin-top:34px}
+summary{cursor:pointer;font-weight:600;min-height:46px;display:flex;align-items:center;background:var(--pan);border-radius:14px;padding:8px 16px;margin-top:12px;width:max-content;list-style:none}

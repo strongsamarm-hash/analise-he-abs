@@ -127,10 +127,11 @@ function mesDe(p,m,R,aj){
   let g=R?R-(c.n+c.a+c.f+co(c)):0;if(g<.1)g=0;const g0=r2(g);let ab=0;const cls={};
   for(const[k,v]of Object.entries(A?.g||{})){const u=Math.min(v,g);if(u<=0)continue;g-=u;cls[k]=r2(u);if(k==='falta')c.a+=u;else if(k==='trab')c.n+=u;else ab+=u}
   if(g<.05)g=0;
-  return {n:c.n,x:cx(c),x60:c.x[60]||0,x100:c.x[100]||0,a:c.a,f:c.f,o:co(c)+ab,g:r2(g),g0,eq:soma(Object.entries(c.x),([k,v])=>v*(1+k/100)),cls,edit};
+  return {n:c.n,x:cx(c),x60:c.x[60]||0,x100:c.x[100]||0,a:c.a,f:c.f,o:co(c)+ab,g:0,sm:r2(g),g0, // sem marcação vale zero: sm fica só para consulta
+    eq:soma(Object.entries(c.x),([k,v])=>v*(1+k/100)),cls,edit};
 }
 const taxas=t=>({he:t.n?100*t.x/t.n:0,ab:t.n+t.a?100*t.a/(t.n+t.a):0});
-const SOM=['n','x','x60','x100','a','f','o','g','g0','eq'];
+const SOM=['n','x','x60','x100','a','f','o','g','sm','g0','eq'];
 function calc(f,area=''){
   const ref=referencias(f),T=Object.fromEntries(SOM.map(k=>[k,0])),aj=AJ();
   const ps=f.pessoas.filter(p=>!area||p.area===area).map(p=>{
