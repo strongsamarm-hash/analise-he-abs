@@ -17,6 +17,8 @@ function visor(x,y,w,H,rx,t,faixa,lim,anda){
   const N=nivel(100*t.a/(t.n+t.a||1)),px=p=>Math.min(H,H*p/faixa),ya=px(100*t.a/B),yg=px(100*(t.a+t.g)/B),o=w*.09,ond=q=>`M${x-w} ${y+yg+q}`+Array.from({length:6},(_,i)=>`q${w/4} ${i%2?o:-o} ${w/2} 0`).join('')+`V${y+H+9}H${x-w}z`;
   return`<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${H}" rx="${rx}"/></clipPath><g clip-path="url(#${id})"><rect x="${x}" y="${y}" width="${w}" height="${H}" fill="var(--vid)"/>${t.a>0||t.g>0?`<path class="${anda?'on2':''}" d="${ond(-o*.7)}" fill="var(--n${N}b)"/><path class="${anda?'on1':''}" d="${ond(0)}" fill="var(--n${N})"/>`:`<rect x="${x}" y="${y}" width="${w}" height="${H}" fill="var(--n${N})"/><rect x="${x}" y="${y}" width="${w}" height="${H*.05}" fill="var(--n${N}b)"/>`}${t.g>0?`<rect x="${x}" y="${y+ya}" width="${w}" height="${Math.max(yg-ya,3)}" fill="var(--nev)"/>${yg-ya>12?`<text x="${x+w/2}" y="${y+(ya+yg)/2+w*.13}" font-size="${Math.min(w*.4,(yg-ya)*.9)}" text-anchor="middle" class="t8" fill="var(--nevt)">?</text>`:''}`:''}<rect x="${x+w*.12}" y="${y}" width="${w*.12}" height="${H}" fill="#fff" opacity=".16"/></g><path d="M${x-2} ${y+px(lim)}h${w+4}" stroke="var(--al)" stroke-width="2" stroke-dasharray="4 3"/>`;
 }
+/* plaqueta que identifica o visor, no mesmo branco do mostrador HE */
+const placa=(x,y,w,H)=>`<rect x="${x-w/2}" y="${y}" width="${w}" height="${H}" rx="${H*.3}" fill="var(--fc)" stroke="var(--met2)" stroke-width="${H*.1}"/><text x="${x}" y="${(y+H*.82).toFixed(1)}" font-size="${(H*.86).toFixed(1)}" text-anchor="middle" fill="var(--fk)" class="t8">ABS</text>`;
 const metal=id=>`<linearGradient id="${id}"><stop offset="0" stop-color="var(--met2)"/><stop offset=".28" stop-color="var(--met)"/><stop offset=".62" stop-color="var(--met)"/><stop offset="1" stop-color="var(--met2)"/></linearGradient>`;
 /* tanque de uma pessoa, em 120 x 196. O visor mostra a faixa de 80% a 100% da jornada */
 function tanque(p,anda=true){
@@ -24,7 +26,7 @@ function tanque(p,anda=true){
   return`<defs>${metal(m)}</defs><path d="M-6 170H126" stroke="var(--met2)" stroke-width="9"/><path d="M-6 168H126" stroke="var(--met)" stroke-width="2" opacity=".6"/>${vapor(48,40,p.he).replaceAll('--st','--vap')}<path d="M34 150v34M86 150v34" stroke="var(--met2)" stroke-width="8"/><path d="M26 185h16M78 185h16" stroke="var(--met2)" stroke-width="5" stroke-linecap="round"/><rect x="41" y="42" width="14" height="16" fill="var(--met2)"/><rect x="36" y="40" width="24" height="6" rx="3" fill="var(--met)"/>
   <rect x="14" y="52" width="92" height="112" rx="32" fill="url(#${m})"/><path d="M14 88H106M14 138H106" stroke="var(--met2)" stroke-width="1.5" opacity=".55"/>
   ${al?`<rect x="76" y="42" width="16" height="13" rx="6" fill="var(--al)" class="${anda?'gi':''}"/><rect x="73" y="53" width="22" height="5" rx="2" fill="var(--met2)"/>`:''}
-  <rect x="26" y="66" width="36" height="88" rx="13" fill="var(--met2)"/>${visor(29,69,30,82,10,p,20,S.lim.ab,anda)}
+  <rect x="26" y="66" width="36" height="88" rx="13" fill="var(--met2)"/>${visor(29,69,30,82,10,p,20,S.lim.ab,anda)}${placa(44,147,25,12.5)}
   ${manometro(84,92,20,p.he,S.lim.he,10)}<path d="M84 112v12" stroke="var(--met2)" stroke-width="4"/>${p.f>0?`<g><rect x="67" y="126" width="33" height="19" rx="4" fill="var(--fc)"/><circle cx="83.500" cy="138" r="5" fill="#ffb400"/><path d="M71 141.500h25" stroke="var(--fk)" stroke-width="1.500"/><path d="M83.500 128.500v2M75 132l1.500 1.500M92 132l-1.500 1.500" stroke="#ffb400" stroke-width="1.500"/></g>`:''}`;
 }
 /* a máquina da equipe, em 390 x 300. O visor grande mostra de 90% a 100% */
@@ -33,7 +35,7 @@ function maquina(c,anda=true){
   return`<defs>${metal(m)}</defs><path d="M170 226H290V190" fill="none" stroke="var(--met2)" stroke-width="16" stroke-linejoin="round"/><path d="M170 222H286V190" fill="none" stroke="var(--met)" stroke-width="3" opacity=".7"/>${vapor(100,56,c.he*2,1.7)}
   <path d="M54 250v46M156 250v46" stroke="var(--met2)" stroke-width="15"/><path d="M38 296h32M140 296h32" stroke="var(--met2)" stroke-width="8" stroke-linecap="round"/><rect x="90" y="54" width="24" height="26" fill="var(--met2)"/><rect x="82" y="51" width="40" height="9" rx="4" fill="var(--met)"/>
   <rect x="24" y="72" width="164" height="196" rx="54" fill="url(#${m})"/><path d="M24 126H188M24 222H188" stroke="var(--met2)" stroke-width="2" opacity=".55"/>
-  <rect x="46" y="92" width="78" height="156" rx="24" fill="var(--met2)"/>${visor(51,97,68,146,20,c,10,S.lim.ab,anda)}
+  <rect x="46" y="92" width="78" height="156" rx="24" fill="var(--met2)"/>${visor(51,97,68,146,20,c,10,S.lim.ab,anda)}${placa(85,238,50,23)}
   ${[100,98,96,94,92,90].map((v,i)=>`<path d="M127 ${97+i*29.2}h8" stroke="var(--fk2)" stroke-width="2"/><text x="139" y="${101+i*29.2}" font-size="11" class="t6" fill="var(--fk2)">${v}%</text>`).join('')}
   ${manometro(290,136,72,c.he,S.lim.he,6,true)}<path d="M282 206h16v20h-16z" fill="var(--met)"/>`;
 }
