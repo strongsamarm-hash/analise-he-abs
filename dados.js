@@ -12,7 +12,12 @@ const acento=s=>s.replace(/Digestao/g,'Digestão').replace(/Clarificacao/g,'Clar
 const rot=(k,l)=>{const[a,m]=k.split('-');return l?`${MESN[m-1]} de ${a}`:`${MES[m-1].toLowerCase()}/${a.slice(2)}`};
 const KEY='horacheia:dados', TEMAS={noite:'Turno da noite',alvorada:'Alvorada',dia:'Meio-dia',bauxita:'Bauxita'};
 const TIPOS={folga:'Folga ou compensação',banco:'Banco de horas',treino:'Treinamento',trab:'Trabalhou, faltou marcar',falta:'Ausência'};
-const NOVO=()=>({v:1,f:[],notas:{},aj:{},nm:{},lim:{he:2,ab:1.5},lp:2,anon:false,tema:'noite'});
+const NOVO=()=>({v:1,f:[],notas:{},aj:{},nm:{},lim:{he:2,ab:1.5},lp:2,cp:1,anon:false,tema:'noite'});
+// troca o mês de um fechamento levando junto anotações e horas completadas
+function trocaChave(d,de,para){const f=d.f.find(f=>f.key===de);if(!f||d.f.some(f=>f.key===para))return false;f.key=para;for(const o of[d.notas,d.aj])for(const k of Object.keys(o))if(k.startsWith(de+'|')){o[para+k.slice(de.length)]=o[k];delete o[k]}return true}
+const chave=(a,m)=>`${a}-${String(m).padStart(2,'0')}`;
+// fechamento que cruza dois meses leva o nome do primeiro
+function mesInicial(d){for(const f of d.f){const[a,m]=f.key.split('-').map(Number),[p,q]=f.partes;if(f.partes.length===2&&q===m&&q===p%12+1)trocaChave(d,f.key,chave(p===12?a-1:a,p))}d.cp=1;return d}
 let S=NOVO(), semMemoria=false;
 function validar(d){
   const n=v=>typeof v==='number'&&isFinite(v)&&v>=0, ob=o=>o&&typeof o==='object'&&!Array.isArray(o);
@@ -27,7 +32,8 @@ function validar(d){
     if(!Object.entries(m.g||{}).every(([k,v])=>TIPOS[k]&&n(v)))return null;
     if(!Object.values(m.ov||{}).every(o=>n(o?.de)&&n(o?.para)))return null}}
   const lim=!d.lp&&d.lim.he===5&&d.lim.ab===3?{he:2,ab:1.5}:{he:d.lim.he||2,ab:d.lim.ab||1.5};
-  return {...NOVO(),f:d.f,notas:d.notas,aj,nm:ob(d.nm)?d.nm:{},lim,anon:!!d.anon,tema:TEMAS[d.tema]?d.tema:'noite'};
+  const pronto={...NOVO(),f:d.f,notas:d.notas,aj,nm:ob(d.nm)?d.nm:{},lim,anon:!!d.anon,tema:TEMAS[d.tema]?d.tema:'noite'};
+  return d.cp?pronto:mesInicial(pronto);
 }
 try{const t=localStorage.getItem(KEY);if(t){const d=validar(JSON.parse(t));if(d)S=d}}catch(e){semMemoria=true}
 
@@ -90,10 +96,13 @@ function interpretar(rows){
     const a=soma(ps,p=>g(p.m[m])),b=g(tot[m]);if(Math.abs(a-b)>.01*ps.length+.02)conf.push(`${k} em ${MES[m-1]}: pessoas somam ${h(a,2)}, total diz ${h(b,2)}`)}
   return {emit,areas,pessoas:ps,meses,conf,temTotal:total,novas:[...novas],usa};
 }
-function montar(d,modo,ano){
-  const mk=(ms,a,mes)=>({key:`${a}-${String(mes).padStart(2,'0')}`,emit:d.emit,partes:ms,areas:d.areas,
+function sugere(d){ // mês e ano mais prováveis do fechamento
+  const an=+(d.emit.slice(0,4)||new Date().getFullYear()),me=+(d.emit.slice(5,7)||12),vira=d.meses.length===2&&d.meses[0]===1&&d.meses[1]===12;
+  if(vira)return{mes:12,ano:an-1};const u=d.meses.at(-1);return{mes:d.meses.length===2&&d.meses[0]+1===u?d.meses[0]:u,ano:me<u?an-1:an}}
+function montar(d,modo,ano,mes){
+  const mk=(ms,a,mes)=>({key:chave(a,mes),emit:d.emit,partes:ms,areas:d.areas,
     pessoas:d.pessoas.map(p=>({id:p.id,nome:p.nome,area:p.area,m:Object.fromEntries(ms.filter(m=>p.m[m]).map(m=>[m,p.m[m]]))})).filter(p=>Object.keys(p.m).length)});
-  if(modo==='um'){const vira=d.meses.length===2&&d.meses[0]===1&&d.meses[1]===12;return[mk(vira?[12,1]:d.meses,ano,vira?1:d.meses.at(-1))]}
+  if(modo==='um'){const vira=d.meses.length===2&&d.meses[0]===1&&d.meses[1]===12;return[mk(vira?[12,1]:d.meses,ano,mes||sugere(d).mes)]}
   return d.meses.map(m=>mk([m],ano,m));
 }
 

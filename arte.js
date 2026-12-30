@@ -48,6 +48,12 @@ function espelho(pts,W,H){
   return s+`<path d="M46 ${z}H${W}" stroke="var(--ink)" stroke-width="3"/>`;
 }
 
+/* mapa do ano: uma linha por pessoa, um quadro por mês. Metade de cima é extra, de baixo é ausência */
+const nomeMapa=p=>{const w=curto(p).split(' ');return S.anon||w.length<2?w[0]:`${w[0]} ${w[1][0]}.`};
+function mapa(R,N=30){
+  const X=112,c=22,H=30+R.length*28,f=(v,l)=>v>0?Math.min(1,.28+.72*v/(l*3)).toFixed(2):0;
+  return{H,s:MES.map((m,i)=>`<text x="${X+i*c+c/2-1}" y="16" font-size="11" class="t6" text-anchor="middle" fill="var(--mut)">${m[0]}</text>`).join('')+R.map((o,j)=>{const y=26+j*28;return`<text x="0" y="${y+16}" font-size="12.500" class="t6" fill="var(--ink)">${esc(nomeMapa(o.p))}</text>`+MES.map((_,i)=>{const p=o.m[i+1],x=X+i*c;if(!p)return`<rect x="${x+8}" y="${y+10}" width="4" height="4" rx="2" fill="var(--line)"/>`;return`<rect x="${x}" y="${y}" width="20" height="24" rx="5" fill="var(--pan)"/><path d="M${x} ${y+11.500}V${y+5}q0-5 5-5h10q5 0 5 5v6.500z" fill="var(--hot)" opacity="${f(p.he,S.lim.he)}"/><path d="M${x} ${y+12.500}v6.500q0 5 5 5h10q5 0 5-5v-6.500z" fill="var(--liq)" opacity="${f(p.ab,S.lim.ab)}"/>${acima(p)?`<rect x="${x+.75}" y="${y+.75}" width="18.500" height="22.500" rx="4.500" fill="none" stroke="var(--al)" stroke-width="1.750"/>`:''}`}).join('')}).join('')};
+}
 /* ---------- relatórios em PNG ---------- */
 const VARS=['c0','c1','sil','luz','bg','ink','mut','pan','line','met','met2','liq','liq2','vid','nev','nevt','hot','hott','st','vap','fc','fk','fk2','ok','al','alt','ceu','astro'];
 let FT=null;
@@ -95,20 +101,26 @@ async function gerar(tipo,pid){
     P.sec('Onde o nível baixou');const q=por('a');if(q.length)P.barras(q,'a','liq',p=>`${h(p.a)}  (${pc(p.ab)})${p.ab>S.lim.ab?' ▲':''}`);else P.par('Nenhuma ausência.',28,'mut','t4');
     if(c.g){P.sec('Falta esclarecer');P.barras(por('g'),'g','nev',p=>h(p.g))}
     P.sec('Leitura');P.ach(achados(c).filter(a=>a[0]!=='x'));
+  }else if(tipo==='compara'){
+    const K=comparar(L);P.capa('Mês contra mês',`${rot(K.fa.key,1)} e ${rot(K.fb.key,1).toLowerCase()}. ${area&&f.areas[area]?f.areas[area]:'Todas as áreas'}`,430);
+    for(const[t,k,l]of[['Absenteísmo','ab',S.lim.ab],['Hora extra','he',S.lim.he]]){P.sec(t);P.t(pc(K.a[k]),M,P.y+120,120,'mut','t8');P.t(rot(K.fa.key),M,P.y+162,27,'mut');P.t('→',W/2-60,P.y+105,70,'mut','t4','middle');P.t(pc(K.b[k]),W/2+20,P.y+120,120,K.b[k]>l?'alt':'ink','t8');P.t(`${rot(K.fb.key)}, ${muda(K.a[k],K.b[k])}`,W/2+20,P.y+162,27,'ink','t6');P.y+=170}
+    P.sec('Quem mais mudou');if(!K.q.length)P.par('Ninguém mudou de forma relevante.',28,'mut','t4');for(const q of K.q){P.y+=66;P.t(curto(q.p),M,P.y,30,'ink','t6');P.t(`extra ${pc(q.a.he)} → ${pc(q.b.he)}   ausência ${pc(q.a.ab)} → ${pc(q.b.ab)}`,M,P.y+32,25,'mut');P.y+=18}
   }else if(tipo==='evolucao'){
-    P.capa('Evolução',onde,430);P.sec('Pressão acima, nível abaixo');P.par('Acima da linha, % de hora extra. Abaixo, % de absenteísmo. Tracejado: limites.',26,'mut','t4');P.y+=20;
-    P.s+=`<svg x="${M}" y="${P.y}" width="${W-2*M}" height="640" viewBox="0 0 640 430">${espelho(pontos(L),640,430)}</svg>`;P.y+=640;
-    const R=acumulado(L);P.sec('Quem se repete');R.slice(0,10).forEach(o=>{P.y+=52;P.t(curto(o.p),M,P.y,28,'ink','t6');P.t(`+${h(o.x)}   −${h(o.a)}   acima em ${o.v} de ${o.k}`,W-M,P.y,26,'mut','t4','end')});
+    const LA=L.filter(f=>f.key.startsWith(ano)),A=totalAno(LA);P.capa('Ano de '+ano,`${LA.length===1?'1 mês guardado':LA.length+' meses guardados'}. ${area&&f.areas[area]?f.areas[area]:'Todas as áreas'}`,430);P.y+=20;
+    num(M,A.ab,S.lim.ab,'absenteísmo acumulado',h(A.a)+' ausentes');num(W/2+20,A.he,S.lim.he,'hora extra acumulada',`${h(A.x)}, custo de ${h(A.eq)}`);P.y+=270;P.sec('Pressão acima, nível abaixo');P.par('Acima da linha, % de hora extra. Abaixo, % de absenteísmo. Tracejado: limites.',26,'mut','t4');P.y+=20;
+    P.s+=`<svg x="${M}" y="${P.y}" width="${W-2*M}" height="640" viewBox="0 0 640 430">${espelho(pontos(LA),640,430)}</svg>`;P.y+=640;
+    const Q=mapa(linhasMapa(LA)),z=(W-2*M)/376;P.sec('Mapa do ano');P.par('Metade de cima é hora extra; de baixo, ausência. Quanto mais forte a cor, maior. Contorno: passou do limite.',26,'mut','t4');P.y+=24;P.s+=`<svg x="${M}" y="${P.y}" width="${W-2*M}" height="${Q.H*z}" viewBox="0 0 376 ${Q.H}">${Q.s}</svg>`;P.y+=Q.H*z;
+    const R=acumulado(LA);P.sec('Quem se repete');R.slice(0,10).forEach(o=>{P.y+=52;P.t(curto(o.p),M,P.y,28,'ink','t6');P.t(`+${h(o.x)}   −${h(o.a)}   acima em ${o.v} de ${o.k}`,W-M,P.y,26,'mut','t4','end')});
   }else{
     const p=c.ps.find(q=>q.area+'|'+q.id===pid);P.capa(nomeP(p).length>24?curto(p):nomeP(p),mes+'. '+f.areas[p.area],880);P.s+=`<svg x="${W/2-190}" y="270" width="380" height="621" viewBox="0 0 120 196" overflow="visible">${tanque(p,false)}</svg>`;P.y+=20;
     num(M,p.ab,S.lim.ab,'absenteísmo',h(p.a)+' ausentes');num(W/2+20,p.he,S.lim.he,'hora extra',h(p.x)+' extras');P.y+=270;P.sec('Horas do fechamento');
     for(const[t,k]of[['Normais','n'],['Extra 60%','x60'],['Extra 100%','x100'],['Ausências','a'],['Férias','f'],['Abonadas','o'],['Sem informação','g']])if(k==='n'||p[k]){P.y+=52;P.t(t,M,P.y,28,'ink','t6');P.t(f.partes.length>1?f.partes.map(m=>`${MES[m-1].toLowerCase()} ${nf(p.porM[m][k],2)}`).join('   '):'',W-M-190,P.y,25,'mut','t4','end');P.t(h(p[k],2),W-M,P.y,28,'ink','t6','end')}
   }
-  P.pe(f,c);
+  P.pe(tipo==='evolucao'||tipo==='compara'?{emit:''}:f,tipo==='evolucao'?totalAno(L.filter(f=>f.key.startsWith(ano))):tipo==='compara'?comparar(L).b:c);
   const cs=getComputedStyle(document.documentElement),H=Math.ceil(P.y),
     svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="${VARS.map(v=>`--${v}:${cs.getPropertyValue('--'+v).trim()}`).join(';')}"><style>${FT}.t4{font:400 1em Texto}.t6{font:600 1em Texto}.t8{font:800 1em Titulo}</style><rect width="${W}" height="${H}" fill="var(--bg)"/>${P.s.replace(/<text([^>]*?)font-size="([\d.]+)"([^>]*?)class="(t\d)"/g,(_,a,z,b,k)=>`<text${a}${b}style="font:${k==='t8'?800:k==='t6'?600:400} ${z}px ${k==='t8'?'Titulo':'Texto'}"`)}</svg>`;
   const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();await new Promise(r=>setTimeout(r,120));
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').drawImage(im,0,0);
   const nm=tipo==='pessoa'?'pessoa-'+pid.split('|')[1]:tipo;
-  return{blob:await new Promise(r=>cv.toBlob(r,'image/png')),nome:`analise-he-abs-${nm}-${f.key}.png`,url:cv.toDataURL('image/png')};
+  return{blob:await new Promise(r=>cv.toBlob(r,'image/png')),nome:`analise-he-abs-${tipo==='evolucao'?'ano-'+ano:tipo==='compara'?`${comparar(L).fa.key}-com-${comparar(L).fb.key}`:nm+'-'+f.key}.png`,url:cv.toDataURL('image/png')};
 }
