@@ -43,10 +43,11 @@ function maquina(c,anda=true){
 const HOR=`<g fill="var(--sil)"><path d="M0 170V128h40V96h12v32h34V62h9v66h16V44h10v84h30v-30a24 24 0 0 1 48 0v30h16v-30a24 24 0 0 1 48 0v30h22V74h26v54h14V24h12v104h12V52h10v76h44V88h70v40h20V60h8v68h10V36h11v92h30v-24a28 28 0 0 1 56 0v24h26V80h40v48h14V20h10v108h22V70h60v58h40v42z"/><path d="M95 78L121 60M343 66L365 48M516 72L534 54M652 40L674 74" stroke="var(--sil)" stroke-width="3"/></g><g fill="var(--luz)"><circle cx="90" cy="70" r="2.500"/><circle cx="116" cy="52" r="2.500"/><circle cx="347" cy="32" r="2.500"/><circle cx="528" cy="44" r="2.500"/><circle cx="655" cy="28" r="2.500"/><rect x="420" y="100" width="5" height="7"/><rect x="436" y="100" width="5" height="7"/><rect x="452" y="100" width="5" height="7"/><rect x="704" y="84" width="5" height="7"/><rect x="722" y="84" width="5" height="7"/></g>`;
 const FUMO=`<g fill="var(--st)" opacity=".3">${[[347,18],[528,28],[655,14]].map(([x,y])=>[0,1,2,3].map(i=>`<circle cx="${x+i*11}" cy="${y-i*7}" r="${5+i*4}"/>`).join('')).join('')}</g>`;
 /* evolução: acima da linha, pressão; abaixo, nível que caiu */
-function espelho(pts,W,H){
+function espelho(pts,W,H0){
+  const lot=pts.length>6,H=lot?H0-20:H0,halo='stroke="var(--bg)" stroke-width="4" paint-order="stroke"';
   const mx=Math.max(...pts.flatMap(p=>[p.he,p.ab]),S.lim.he,S.lim.ab)*1.25,z=H/2,k=(H/2-26)/mx,cw=(W-50)/pts.length,bw=Math.min(cw*.5,W*.13);
   let s=`<path d="M46 ${z-S.lim.he*k}H${W}M46 ${z+S.lim.ab*k}H${W}" stroke="var(--al)" stroke-width="2" stroke-dasharray="6 5"/><text x="0" y="${z-S.lim.he*k+5}" font-size="14" class="t6" fill="var(--alt)">+${nf(S.lim.he)}</text><text x="0" y="${z+S.lim.ab*k+5}" font-size="14" class="t6" fill="var(--alt)">−${nf(S.lim.ab)}</text>`;
-  pts.forEach((p,i)=>{const x=50+cw*i+cw/2;s+=`<rect x="${x-bw/2}" y="${z-p.he*k}" width="${bw}" height="${p.he*k}" rx="5" fill="var(--hot)"/><rect x="${x-bw/2}" y="${z}" width="${bw}" height="${p.ab*k}" rx="5" fill="${corAb(p.ab)}"/><text x="${x}" y="${z-p.he*k-8}" text-anchor="middle" font-size="16" class="t6" fill="var(--ink)">${nf(p.he)}</text><text x="${x}" y="${z+p.ab*k+20}" text-anchor="middle" font-size="16" class="t6" fill="var(--ink)">${nf(p.ab)}</text><text x="${x+bw/2+6}" y="${z-6}" font-size="14" fill="var(--mut)" class="t4">${esc(p.r)}</text>`});
+  pts.forEach((p,i)=>{const x=50+cw*i+cw/2;s+=`<rect x="${x-bw/2}" y="${z-p.he*k}" width="${bw}" height="${p.he*k}" rx="5" fill="var(--hot)"/><rect x="${x-bw/2}" y="${z}" width="${bw}" height="${p.ab*k}" rx="5" fill="${corAb(p.ab)}"/><text x="${x}" y="${z-p.he*k-8}" text-anchor="middle" font-size="${lot?14:16}" ${halo} class="t6" fill="var(--ink)">${nf(p.he)}</text><text x="${x}" y="${z+p.ab*k+20}" text-anchor="middle" font-size="${lot?14:16}" ${halo} class="t6" fill="var(--ink)">${nf(p.ab)}</text>${lot?`<text x="${x}" y="${H0-4}" font-size="14" text-anchor="middle" fill="var(--mut)" class="t6">${esc(p.r.slice(0,3))}</text>`:`<text x="${x+bw/2+6}" y="${z-6}" font-size="14" fill="var(--mut)" class="t4">${esc(p.r)}</text>`}`});
   return s+`<path d="M46 ${z}H${W}" stroke="var(--ink)" stroke-width="3"/>`;
 }
 
@@ -74,7 +75,7 @@ function folha(){ // pequeno montador: vai empilhando blocos de cima para baixo
     capa(tit,sub,H){P.s+=`<defs><linearGradient id="ceu" x2="0" y2="1"><stop stop-color="var(--c0)"/><stop offset="1" stop-color="var(--c1)"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#ceu)"/><circle cx="${W-170}" cy="150" r="66" fill="var(--astro)"/><svg x="0" y="${H-235}" width="${W}" height="235" viewBox="0 0 800 174" preserveAspectRatio="none" overflow="visible">${FUMO}${HOR}</svg>`;
       P.t('Análise HE/ABS',M,76,30,'ceu','t6');P.t(tit,M,170,96,'ceu','t8');P.t(sub,M,220,29,'ceu','t4');P.y=H},
     sec(s){P.y+=78;P.t(s,M,P.y,52,'ink','t8');P.y+=14},
-    ach(L){for(const[k,a,b]of L){P.y+=30;const y0=P.y;P.y+=4;P.par(a,36,'ink','t8',W-2*M-40,M+34,1.15);P.par(b,25,'mut','t4',W-2*M-40,M+34);P.s+=`<rect x="${M}" y="${y0+8}" width="16" height="${P.y-y0}" rx="8" fill="var(--${k==='x'?'hot':k==='a'?'n'+nivel(calc(lista()[ix],area).ab):'nev'})"/>`;P.y+=8}},
+    ach(L,ab){for(const[k,a,b]of L){P.y+=30;const y0=P.y;P.y+=4;P.par(a,36,'ink','t8',W-2*M-40,M+34,1.15);P.par(b,25,'mut','t4',W-2*M-40,M+34);P.s+=`<rect x="${M}" y="${y0+8}" width="16" height="${P.y-y0}" rx="8" fill="var(--${k==='x'?'hot':k==='a'?'n'+nivel(ab??0):'nev'})"/>`;P.y+=8}},
     niv(){P.y+=46;let x=M;faixas().forEach((t,i)=>{const s=`${['','Baixo','Médio','Alto'][i+1]}: ${t}`;P.s+=`<rect x="${x}" y="${P.y-21}" width="26" height="26" rx="7" fill="var(--n${i+1})"/>`;P.t(s,x+36,P.y,24,'mut');med.font='400 24px Texto';x+=62+med.measureText(s).width})},
     barras(ps,k,cor,txt){const mx=Math.max(...ps.map(p=>p[k]),.1);for(const p of ps){P.y+=74;P.t(curto(p),M,P.y,30,'ink','t6');P.t(txt(p),W-M,P.y,27,'mut','t4','end');P.s+=`<rect x="${M}" y="${P.y+14}" width="${W-2*M}" height="26" rx="13" fill="var(--pan)"/><rect x="${M}" y="${P.y+14}" width="${Math.max(26,(W-2*M)*p[k]/mx)}" height="26" rx="13" fill="${cor==='ab'?corAb(p.ab):`var(--${cor})`}"/>`;P.y+=22}P.y+=34},
     pe(f,c){P.y+=70;P.s+=`<path d="M${M} ${P.y}H${W-M}" stroke="var(--line)" stroke-width="3"/>`;P.y+=8;
@@ -82,8 +83,9 @@ function folha(){ // pequeno montador: vai empilhando blocos de cima para baixo
   return P;
 }
 async function gerar(tipo,pid){
+  const anual=tipo==='evolucao'||tipo==='compara';
   await fontes();await Promise.all(['800 40px Titulo','400 20px Texto','600 20px Texto'].map(x=>document.fonts.load(x)));
-  const L=lista(),f=L[ix],c=calc(f,area),P=folha(),onde=(area?f.areas[area]:Object.keys(f.areas).length>1?'Todas as áreas':Object.values(f.areas)[0])+', '+c.ps.length+' pessoas',mes=rot(f.key,1);
+  const L=anual?listaAno():lista(),f=anual?L.at(-1):L[ix],c=calc(f,area),P=folha(),onde=(area?f.areas[area]:Object.keys(f.areas).length>1?'Todas as áreas':Object.values(f.areas)[0])+', '+c.ps.length+' pessoas',mes=rot(f.key,1);
   const selo=(v,l)=>v>l?`acima do limite de ${pc(l)}`:`dentro do limite de ${pc(l)}`;
   const num=(x,v,l,t,s)=>{P.t(pc(v),x,P.y+130,140,'ink','t8');P.t(t,x,P.y+176,31,'ink','t6');P.t(s,x,P.y+216,26,'mut');P.t((v>l?'▲ ':'✓ ')+selo(v,l),x,P.y+256,26,v>l?'alt':'ink','t6')};
   const planta=(ps,cols=4)=>{const w=(W-2*M)/cols;ps.forEach((p,i)=>{const x=M+(i%cols)*w,y=P.y+Math.floor(i/cols)*(w*1.633+124);P.s+=`<svg x="${x}" y="${y}" width="${w}" height="${w*1.633}" viewBox="0 0 120 196" overflow="visible">${tanque(p,false)}</svg>`;const nl=quebra(curto(p),"600 25px Texto",w-14);nl.forEach((l,j)=>P.t(l,x+w/2,y+w*1.633+26+j*29,25,'ink','t6','middle'));P.t([p.x&&'+'+h(p.x),p.a&&'−'+h(p.a)].filter(Boolean).join('  ')||(p.f?'férias':'cheio'),x+w/2,y+w*1.633+58+(nl.length-1)*29,23,'mut','t4','middle')});P.y+=Math.ceil(ps.length/cols)*(w*1.633+124)};
@@ -91,7 +93,7 @@ async function gerar(tipo,pid){
   if(tipo==='geral'){
     P.capa(mes,onde,850);P.s+=`<svg x="150" y="250" width="780" height="600" viewBox="0 0 390 300" overflow="visible">${maquina(c,false)}</svg>`;P.y+=20;
     num(M,c.ab,S.lim.ab,'absenteísmo',h(c.a)+' que baixaram o nível');num(W/2+20,c.he,S.lim.he,'hora extra',h(c.x)+' de pressão');P.y+=270;
-    P.sec('O que o mês diz');P.ach(achados(c));
+    P.sec('O que o mês diz');P.ach(achados(c),c.ab);
     P.sec('Tanques que pedem atenção');P.niv();P.y+=62;const at=[...c.ps].filter(p=>p.x||p.a||p.g).sort((a,b)=>peso(b)-peso(a)).slice(0,8);if(at.length)planta(at);else P.par('Todos os tanques cheios, sem pressão extra.',28,'mut','t4');
   }else if(tipo==='extra'){
     P.capa('Hora extra',mes+'. '+onde,700);P.s+=`<g transform="translate(${W/2-290*2.900} ${465-136*2.900}) scale(2.900)">${manometro(290,136,72,c.he,S.lim.he,6,true)}</g>`;P.y+=20;
@@ -103,14 +105,14 @@ async function gerar(tipo,pid){
     num(M,c.ab,S.lim.ab,'absenteísmo',h(c.a)+' ausentes');P.t(String(c.ps.filter(p=>p.a>0).length),W/2+20,P.y+130,140,'ink','t8');P.t('pessoas com ausência',W/2+20,P.y+176,31,'ink','t6');P.t(`de ${c.ps.length} no total`,W/2+20,P.y+216,26,'mut');P.y+=270;
     P.sec('Onde o nível baixou');const q=por('a');if(q.length){P.niv();P.barras(q,'a','ab',p=>`${h(p.a)}  (${pc(p.ab)})${p.ab>S.lim.ab?' ▲':''}`)}else P.par('Nenhuma ausência.',28,'mut','t4');
     if(c.g){P.sec('Falta esclarecer');P.barras(por('g'),'g','nev',p=>h(p.g))}
-    P.sec('Leitura');P.ach(achados(c).filter(a=>a[0]!=='x'));
+    P.sec('Leitura');P.ach(achados(c).filter(a=>a[0]!=='x'),c.ab);
   }else if(tipo==='compara'){
     const K=comparar(L);P.capa('Mês contra mês',`${rot(K.fa.key,1)} e ${rot(K.fb.key,1).toLowerCase()}. ${area&&f.areas[area]?f.areas[area]:'Todas as áreas'}`,430);
     for(const[t,k,l]of[['Absenteísmo','ab',S.lim.ab],['Hora extra','he',S.lim.he]]){P.sec(t);P.t(pc(K.a[k]),M,P.y+120,120,'mut','t8');P.t(rot(K.fa.key),M,P.y+162,27,'mut');P.t('→',W/2-60,P.y+105,70,'mut','t4','middle');P.t(pc(K.b[k]),W/2+20,P.y+120,120,K.b[k]>l?'alt':'ink','t8');P.t(`${rot(K.fb.key)}, ${muda(K.a[k],K.b[k])}`,W/2+20,P.y+162,27,'ink','t6');P.y+=170}
     P.sec('Quem mais mudou');if(!K.q.length)P.par('Ninguém mudou de forma relevante.',28,'mut','t4');for(const q of K.q){P.y+=66;P.t(curto(q.p),M,P.y,30,'ink','t6');P.t(`extra ${pc(q.a.he)} → ${pc(q.b.he)}   ausência ${pc(q.a.ab)} → ${pc(q.b.ab)}`,M,P.y+32,25,'mut');P.y+=18}
   }else if(tipo==='evolucao'){
-    const LA=L.filter(f=>f.key.startsWith(ano)),A=totalAno(LA);P.capa('Ano de '+ano,`${LA.length===1?'1 mês guardado':LA.length+' meses guardados'}. ${area&&f.areas[area]?f.areas[area]:'Todas as áreas'}`,430);P.y+=20;
-    num(M,A.ab,S.lim.ab,'absenteísmo acumulado',h(A.a)+' ausentes');num(W/2+20,A.he,S.lim.he,'hora extra acumulada',`${h(A.x)}, custo de ${h(A.eq)}`);P.y+=270;P.sec('Pressão acima, nível abaixo');P.par('Acima da linha, % de hora extra. Abaixo, % de absenteísmo. Tracejado: limites.',26,'mut','t4');P.y+=20;
+    const LA=L.filter(f=>f.key.startsWith(ano)),A=totalAno(LA);P.capa('Ano de '+ano,`${LA.length===1?'1 mês':LA.length+' meses'}, de ${MIN(mesF(LA[0]))} a ${MIN(mesF(LA.at(-1)))}. ${area?(areasAno(LA)[area]||''):'Todas as áreas'}`,850);P.s+=`<svg x="150" y="250" width="780" height="600" viewBox="0 0 390 300" overflow="visible">${maquina(A,false)}</svg>`;P.y+=20;
+    num(M,A.ab,S.lim.ab,'absenteísmo acumulado',h(A.a)+' ausentes');num(W/2+20,A.he,S.lim.he,'hora extra acumulada',`${h(A.x)}, custo de ${h(A.eq)}`);P.y+=270;{const X=achadosAno(LA);if(X.length){P.sec('O que o ano diz');P.ach(X,A.ab)}const tr=trimestres(LA);if(tr.length>1){P.sec('Trimestre a trimestre');P.niv();P.y+=62;const w=(W-2*M)/4;tr.forEach((q,i)=>{const x=M+i*w;P.s+=`<svg x="${x}" y="${P.y}" width="${w}" height="${w*1.633}" viewBox="0 0 120 196" overflow="visible">${tanque(q,false)}</svg>`;P.t(q.q+'º trimestre',x+w/2,P.y+w*1.633+30,26,'ink','t6','middle');P.t(`ABS ${pc(q.ab)}  HE ${pc(q.he)}`,x+w/2,P.y+w*1.633+64,23,'mut','t4','middle')});P.y+=w*1.633+74}}P.sec('Pressão acima, nível abaixo');P.par('Acima da linha, % de hora extra. Abaixo, % de absenteísmo. Tracejado: limites.',26,'mut','t4');P.y+=20;
     P.s+=`<svg x="${M}" y="${P.y}" width="${W-2*M}" height="640" viewBox="0 0 640 430">${espelho(pontos(LA),640,430)}</svg>`;P.y+=640;
     const Q=mapa(linhasMapa(LA)),z=(W-2*M)/376;P.sec('Mapa do ano');P.par('Em cima, hora extra: quanto mais forte o azul, maior. Embaixo, ausência na cor do nível. Contorno: passou de algum limite.',26,'mut','t4');P.niv();P.y+=24;P.s+=`<svg x="${M}" y="${P.y}" width="${W-2*M}" height="${Q.H*z}" viewBox="0 0 376 ${Q.H}">${Q.s}</svg>`;P.y+=Q.H*z;
     const R=acumulado(LA);P.sec('Quem se repete');R.slice(0,10).forEach(o=>{P.y+=52;P.t(curto(o.p),M,P.y,28,'ink','t6');P.t(`+${h(o.x)}   −${h(o.a)}   acima em ${o.v} de ${o.k}`,W-M,P.y,26,'mut','t4','end')});

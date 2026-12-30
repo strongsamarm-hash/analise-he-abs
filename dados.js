@@ -12,7 +12,7 @@ const acento=s=>s.replace(/Digestao/g,'Digestão').replace(/Clarificacao/g,'Clar
 const rot=(k,l)=>{const[a,m]=k.split('-');return l?`${MESN[m-1]} de ${a}`:`${MES[m-1].toLowerCase()}/${a.slice(2)}`};
 const KEY='horacheia:dados', TEMAS={noite:'Turno da noite',alvorada:'Alvorada',dia:'Meio-dia',bauxita:'Bauxita'};
 const TIPOS={folga:'Folga ou compensação',banco:'Banco de horas',treino:'Treinamento',trab:'Trabalhou, faltou marcar',falta:'Ausência'};
-const NOVO=()=>({v:1,f:[],notas:{},aj:{},nm:{},lim:{he:2,ab:1.5},lp:2,cp:1,anon:false,tema:'noite'});
+const NOVO=()=>({v:1,f:[],anos:{},notas:{},aj:{},nm:{},lim:{he:2,ab:1.5},lp:2,cp:1,anon:false,tema:'noite'});
 // troca o mês de um fechamento levando junto anotações e horas completadas
 function trocaChave(d,de,para){const f=d.f.find(f=>f.key===de);if(!f||d.f.some(f=>f.key===para))return false;f.key=para;for(const o of[d.notas,d.aj])for(const k of Object.keys(o))if(k.startsWith(de+'|')){o[para+k.slice(de.length)]=o[k];delete o[k]}return true}
 const chave=(a,m)=>`${a}-${String(m).padStart(2,'0')}`;
@@ -22,17 +22,19 @@ let S=NOVO(), semMemoria=false;
 function validar(d){
   const n=v=>typeof v==='number'&&isFinite(v)&&v>=0, ob=o=>o&&typeof o==='object'&&!Array.isArray(o);
   if(!d||d.v!==1||!Array.isArray(d.f)||!ob(d.notas)||!n(d.lim?.he)||!n(d.lim?.ab))return null;
-  for(const f of d.f){
-    if(!/^\d{4}-\d{2}$/.test(f.key)||!Array.isArray(f.partes)||!f.partes.every(m=>m>=1&&m<=12)||!Array.isArray(f.pessoas)||!ob(f.areas))return null;
-    for(const p of f.pessoas){if(typeof p.id!=='string'||typeof p.nome!=='string'||!ob(p.m))return null;
-      for(const c of Object.values(p.m))if(![c.n,c.a,c.f].every(n)||!Object.values(c.x||{}).every(n)||!Object.values(c.o||{}).every(n))return null}
-  }
+  const okF=f=>{
+    if(!/^\d{4}-\d{2}$/.test(f?.key)||!Array.isArray(f.partes)||!f.partes.every(m=>m>=1&&m<=12)||!Array.isArray(f.pessoas)||!ob(f.areas))return false;
+    for(const p of f.pessoas){if(typeof p.id!=='string'||typeof p.nome!=='string'||!ob(p.m))return false;
+      for(const c of Object.values(p.m))if(![c.n,c.a,c.f].every(n)||!Object.values(c.x||{}).every(n)||!Object.values(c.o||{}).every(n))return false}
+    return true};
+  if(!d.f.every(okF))return null;const anos=ob(d.anos)?d.anos:{};
+  if(!Object.entries(anos).every(([k,v])=>/^\d{4}$/.test(k)&&Array.isArray(v?.f)&&v.f.length&&v.f.every(okF)))return null;
   const aj=ob(d.aj)?d.aj:{};
   for(const q of Object.values(aj)){if(!ob(q))return null;for(const m of Object.values(q)){if(!ob(m))return null;
     if(!Object.entries(m.g||{}).every(([k,v])=>TIPOS[k]&&n(v)))return null;
     if(!Object.values(m.ov||{}).every(o=>n(o?.de)&&n(o?.para)))return null}}
   const lim=!d.lp&&d.lim.he===5&&d.lim.ab===3?{he:2,ab:1.5}:{he:d.lim.he||2,ab:d.lim.ab||1.5};
-  const pronto={...NOVO(),f:d.f,notas:d.notas,aj,nm:ob(d.nm)?d.nm:{},lim,anon:!!d.anon,tema:TEMAS[d.tema]?d.tema:'noite'};
+  const pronto={...NOVO(),f:d.f,anos,notas:d.notas,aj,nm:ob(d.nm)?d.nm:{},lim,anon:!!d.anon,tema:TEMAS[d.tema]?d.tema:'noite'};
   return d.cp?pronto:mesInicial(pronto);
 }
 try{const t=localStorage.getItem(KEY);if(t){const d=validar(JSON.parse(t));if(d)S=d}}catch(e){semMemoria=true}
@@ -110,7 +112,7 @@ function montar(d,modo,ano,mes){
 const zero=()=>({n:0,x:{},a:0,f:0,o:{}});
 const cx=c=>soma(Object.values(c.x||{}),x=>x), co=c=>soma(Object.values(c.o||{}),x=>x);
 let exemplo=null, exAj={}, exNt={};
-const AJ=()=>exemplo?exAj:S.aj, NT=()=>exemplo?exNt:S.notas, idp=(f,p)=>f.key+'|'+p.area+'|'+p.id;
+const AJ=()=>exemplo?exAj:S.aj, NT=()=>exemplo?exNt:S.notas, idp=(f,p)=>(f.src||'')+f.key+'|'+p.area+'|'+p.id;
 const CAMPOS={n:'Horas normais',x60:'Extra 60%',x100:'Extra 100%',a:'Ausências',f:'Férias'};
 const lerCampo=(c,k)=>k[0]==='x'?(c.x?.[k.slice(1)]||0):c[k];
 function referencias(f){ // jornada mais comum da área em cada mês, sempre pelo relatório original
@@ -159,4 +161,22 @@ function achados(c){
   if(c.x>0){const r=conc('x');L.push(['x',`${plural(r.q.length,'Uma pessoa faz','# pessoas fazem')} ${pc(r.s,0)} da hora extra`,r.q.slice(0,5).map(p=>`${curto(p)} (${h(p.x)})`).join(', ')+(r.q.length<=3&&c.ps.length>4?'. Conhecimento concentrado ou carga mal dividida?':'.')])}
   if(c.x>0&&c.x100/c.x>=.3)L.push(['x',`${pc(100*c.x100/c.x,0)} da hora extra foi a 100%`,`As ${h(c.x)} extras custam o equivalente a cerca de ${h(c.eq)} normais, sem encargos.`]);
   return L;
+}
+/* ---------- ano ---------- */
+const MIN=i=>MESN[i-1].toLowerCase(), mesF=f=>+f.key.slice(5);
+function anoSugerido(d){const an=+(d.emit.slice(0,4)||new Date().getFullYear()),me=+(d.emit.slice(5,7)||12);return me<d.meses.at(-1)?an-1:an}
+const montarAno=(d,ano)=>({emit:d.emit,f:montar(d,'mes',ano).map(f=>({...f,src:'A'}))});
+// meses com bem menos horas por pessoa que os outros: provável período cortado
+function mesesCurtos(L){const v=L.map(f=>{const q=f.pessoas.map(p=>soma(Object.values(p.m),c=>c.n+c.a+c.f+co(c))).sort((a,b)=>a-b);return{m:mesF(f),h:q[q.length>>1]||0}}),mx=Math.max(...v.map(x=>x.h),130);return v.filter(x=>x.h<mx*.7)}
+function trimestres(L){return[0,1,2,3].map(q=>{const F=L.filter(f=>Math.floor((mesF(f)-1)/3)===q);return F.length?{q:q+1,f:0,...totalAno(F),f:0,ms:F.map(f=>MES[mesF(f)-1].toLowerCase()).join(', ')}:null}).filter(Boolean)}
+function achadosAno(L){
+  const A=[],M=L.map(f=>{const c=calc(f,area);return{m:mesF(f),he:c.he,ab:c.ab,x:c.x,a:c.a}}),T=totalAno(L),R=acumulado(L);if(M.length<2)return A;
+  for(const[k,t,l,z]of[['ab','ausência',S.lim.ab,'a'],['he','hora extra',S.lim.he,'x']]){const p=[...M].sort((a,b)=>b[k]-a[k])[0],n=M.filter(m=>m[k]>l).length;if(p[k]>0)A.push([z,`${MESN[p.m-1]} foi o pico de ${t}`,`Chegou a ${pc(p[k])}, contra ${pc(T[k])} no ano. ${n?`${n===1?'1 mês passou':n+' meses passaram'} do limite de ${pc(l)}.`:`Nenhum mês passou do limite de ${pc(l)}.`}`])}
+  const s1=L.filter(f=>mesF(f)<=6),s2=L.filter(f=>mesF(f)>6);
+  if(s1.length>=3&&s2.length>=3){const a=totalAno(s1),b=totalAno(s2),d=b.ab-a.ab;A.push(['a',Math.abs(d)<.1?'Os dois semestres empataram na ausência':d>0?'A ausência piorou no segundo semestre':'A ausência melhorou no segundo semestre',`Absenteísmo de ${pc(a.ab)} para ${pc(b.ab)}. Hora extra ${Math.abs(a.he-b.he)<.05?'estável em '+pc(b.he):`de ${pc(a.he)} para ${pc(b.he)}`}.`])}
+  for(const[k,t,z]of[['a','da ausência do ano','a'],['x','da hora extra do ano','x']]){const q=R.filter(o=>o[k]>0).sort((a,b)=>b[k]-a[k]);let s=0,n=0;while(n<q.length&&s<T[k]*.6)s+=q[n++][k];if(n)A.push([z,`${plural(n,'Uma pessoa concentra','# pessoas concentram')} ${pc(100*s/T[k],0)} ${t}`,q.slice(0,Math.min(n,5)).map(o=>`${curto(o.p)} (${h(o[k])})`).join(', ')+'.'])}
+  const seg=linhasMapa(L).map(o=>{let mx=0,c=0;for(let i=1;i<=12;i++){c=o.m[i]&&acima(o.m[i])?c+1:0;mx=Math.max(mx,c)}return{p:o.p,mx}}).filter(o=>o.mx>=3).sort((a,b)=>b.mx-a.mx);
+  if(seg.length)A.push(['a',`${plural(seg.length,'Uma pessoa passou','# pessoas passaram')} do limite por 3 meses seguidos ou mais`,seg.slice(0,5).map(o=>`${curto(o.p)} (${o.mx} meses)`).join(', ')+'. Isso já é padrão, não acaso.']);
+  if(M.length>=6){const md=k=>soma(M,m=>m[k])/M.length,ma=md('ab'),mh=md('he'),va=soma(M,m=>(m.ab-ma)**2),vh=soma(M,m=>(m.he-mh)**2),r=va&&vh?soma(M,m=>(m.ab-ma)*(m.he-mh))/Math.sqrt(va*vh):0;if(r>=.6)A.push(['x','Ausência e hora extra sobem juntas','Nos meses com mais ausência também houve mais extra. Sugere cobertura de falta, mas não prova a causa.'])}
+  return A;
 }
